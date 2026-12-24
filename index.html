@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>2026 秋番追番清單</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="返回進度看板" data-page-link="dashboard">
+        <span class="brand-mark" aria-hidden="true">秋</span>
+        <span>autumn<span class="brand-dot">.</span>log</span>
+      </a>
+      <div class="topbar-right">
+        <span class="season-pill"><span class="season-dot"></span>2026 / FALL SEASON</span>
+        <button class="button button-quiet" id="manage-nav" type="button">
+          <span class="button-icon" aria-hidden="true">＋</span>
+          管理清單
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section id="dashboard-page" class="page">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span>YOUR SEASON, YOUR PACE</p>
+            <h1>2026 秋番<span>追番清單</span></h1>
+            <p class="hero-description">把每一集的期待，都好好記下來。</p>
+          </div>
+          <div class="stats" aria-label="追番統計">
+            <div class="stat">
+              <span class="stat-label">追蹤作品</span>
+              <strong id="stat-total">0</strong>
+              <span class="stat-unit">部</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">已經完結</span>
+              <strong id="stat-completed">0</strong>
+              <span class="stat-unit">部</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">累積觀看</span>
+              <strong id="stat-episodes">0</strong>
+              <span class="stat-unit">集</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-toolbar">
+          <div class="section-heading">
+            <span class="section-kicker">01 / COLLECTION</span>
+            <h2>正在追的故事</h2>
+          </div>
+          <div class="filters" role="group" aria-label="依觀看狀態篩選">
+            <button class="filter-button is-active" data-filter="all" type="button">全部 <span id="filter-count-all">0</span></button>
+            <button class="filter-button" data-filter="watching" type="button">追番中</button>
+            <button class="filter-button" data-filter="completed" type="button">已看完</button>
+            <button class="filter-button" data-filter="backlog" type="button">待補</button>
+            <button class="filter-button" data-filter="dropped" type="button">棄番</button>
+          </div>
+        </div>
+
+        <div id="anime-grid" class="anime-grid"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">✳</span>
+          <h3>這裡還沒有作品</h3>
+          <p>試試其他篩選條件，或新增一部動畫。</p>
+          <button class="button button-primary" id="empty-add" type="button">新增作品</button>
+        </div>
+        <p class="page-footnote">LOCAL STORAGE <span>·</span> 你的追番資料只儲存在這個瀏覽器裡</p>
+      </section>
+
+      <section id="manage-page" class="page" hidden>
+        <div class="manage-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span>YOUR LIBRARY</p>
+            <h1>整理你的<span>片單</span></h1>
+            <p class="hero-description">新增、編輯或更新每一部作品的觀看進度。</p>
+          </div>
+          <button class="button button-quiet" id="back-to-board" type="button"><span aria-hidden="true">←</span> 返回看板</button>
+        </div>
+
+        <div class="manage-layout">
+          <section class="form-panel">
+            <div class="panel-heading">
+              <span class="section-kicker">02 / EDITOR</span>
+              <h2 id="form-title">新增動畫</h2>
+            </div>
+            <form id="anime-form">
+              <input id="anime-id" type="hidden">
+              <label class="field-label" for="anime-title">作品名稱 <span class="field-hint">建議使用英文搜尋</span></label>
+              <div class="search-row">
+                <input id="anime-title" name="title" type="text" placeholder="例如：The Apothecary Diaries" required>
+                <button class="button button-outline" id="autofill-button" type="button">自動填入</button>
+              </div>
+              <p class="api-note" id="api-message" aria-live="polite">使用 Jikan API 搜尋作品資訊，不需要 API 金鑰。</p>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field-label" for="anime-release">首播日期 / 更新時間</label>
+                  <input id="anime-release" name="release" type="text" placeholder="例如：10/02・週五 23:00">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="anime-status">觀看狀態</label>
+                  <select id="anime-status" name="status">
+                    <option value="watching">追番中</option>
+                    <option value="completed">已看完</option>
+                    <option value="backlog">待補</option>
+                    <option value="dropped">棄番</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="anime-current">目前集數</label>
+                  <input id="anime-current" name="currentEpisodes" type="number" min="0" step="1" value="0">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="anime-total">總集數</label>
+                  <input id="anime-total" name="totalEpisodes" type="number" min="1" step="1" value="12" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="anime-rating">個人評分 <span class="field-hint">0–10</span></label>
+                  <input id="anime-rating" name="rating" type="number" min="0" max="10" step="0.5" placeholder="尚未評分">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="anime-image">封面圖片網址</label>
+                  <input id="anime-image" name="image" type="url" placeholder="https://...">
+                </div>
+              </div>
+
+              <div class="field notes-field">
+                <label class="field-label" for="anime-notes">心得 / 備註</label>
+                <textarea id="anime-notes" name="notes" rows="4" placeholder="記下你的觀後感，或保留動畫簡介作為參考…"></textarea>
+              </div>
+              <div class="form-actions">
+                <button class="button button-primary" id="save-button" type="submit">儲存作品 <span aria-hidden="true">↗</span></button>
+                <button class="button button-quiet" id="cancel-edit" type="button" hidden>取消編輯</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="list-panel">
+            <div class="panel-heading list-heading">
+              <div>
+                <span class="section-kicker">YOUR COLLECTION</span>
+                <h2>全部作品</h2>
+              </div>
+              <span class="list-total" id="manage-count">0 部</span>
+            </div>
+            <div id="manage-list" class="manage-list"></div>
+            <div id="manage-empty" class="manage-empty" hidden>還沒有作品，使用左側表單新增一部吧。</div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
