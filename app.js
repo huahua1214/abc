@@ -17,7 +17,7 @@
       currentEpisodes: 3,
       totalEpisodes: 24,
       rating: 9,
-      image: "https://placehold.co/720x420/343a2b/e6edcf?text=The+Apothecary+Diaries",
+      image: "",
       notes: "示範資料；集數為暫定值，可依官方公告修改。",
       seed: true
     },
@@ -29,7 +29,7 @@
       currentEpisodes: 0,
       totalEpisodes: 12,
       rating: null,
-      image: "https://placehold.co/720x420/302a35/eadff2?text=Black+Clover",
+      image: "",
       notes: "示範資料；集數為暫定值，可依官方公告修改。",
       seed: true
     },
@@ -41,11 +41,16 @@
       currentEpisodes: 1,
       totalEpisodes: 12,
       rating: 8.5,
-      image: "https://placehold.co/720x420/28363b/d9edf2?text=Blue+Box",
+      image: "",
       notes: "示範資料；集數為暫定值，可依官方公告修改。",
       seed: true
     }
   ];
+  const SEED_COVER_SEARCH = {
+    "seed-apothecary-2026": "The Apothecary Diaries",
+    "seed-black-clover-2026": "Black Clover",
+    "seed-blue-box-2026": "Blue Box"
+  };
 
   const $ = (selector) => document.querySelector(selector);
   const grid = $("#anime-grid");
@@ -64,7 +69,11 @@
       }
       const parsed = JSON.parse(saved);
       if (!Array.isArray(parsed)) throw new Error("Saved anime list is not an array.");
-      return parsed;
+      return parsed.map((item) =>
+        item && item.seed && typeof item.image === "string" && item.image.includes("placehold.co")
+          ? { ...item, image: "" }
+          : item
+      );
     } catch (error) {
       console.error("Could not load the saved anime list.", error);
       return SEED_ANIME.map((item) => ({ ...item }));
@@ -125,7 +134,7 @@
       const percent = Math.round((current / total) * 100);
       const image = safeImageUrl(item.image);
       const cover = image
-        ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title)} 封面" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="cover-placeholder" hidden>${initialFor(item.title)}</div>`
+        ? `<img class="cover-backdrop" src="${escapeHtml(image)}" alt="" aria-hidden="true" loading="lazy"><img class="cover-poster" src="${escapeHtml(image)}" alt="${escapeHtml(item.title)} 封面" loading="lazy" onerror="this.hidden=true;this.previousElementSibling.hidden=true;this.nextElementSibling.hidden=false"><div class="cover-placeholder" hidden>${initialFor(item.title)}</div>`
         : `<div class="cover-placeholder">${initialFor(item.title)}</div>`;
       const rating = item.rating === null || item.rating === "" || item.rating === undefined
         ? ""
@@ -189,6 +198,47 @@
           </div>
         </div>`;
     }).join("");
+  }
+
+  async function loadSeedCovers() {
+    const candidates = anime.filter((item) =>
+      SEED_COVER_SEARCH[item.id] && (!item.image || item.image.includes("placehold.co"))
+    );
+    if (!candidates.length) return;
+
+    const results = await Promise.all(candidates.map(async (item) => {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+      try {
+        const query = encodeURIComponent(SEED_COVER_SEARCH[item.id]);
+        const response = await fetch(`https://api.jikan.moe/v4/anime?q=${query}&limit=1`, {
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error(`Jikan API responded with ${response.status}.`);
+        const result = await response.json();
+        const image = safeImageUrl(result.data && result.data[0] &&
+          result.data[0].images && result.data[0].images.jpg &&
+          result.data[0].images.jpg.large_image_url);
+        if (!image) throw new Error("Jikan did not return an anime cover image.");
+        return { id: item.id, image };
+      } catch (error) {
+        console.error(`Could not load the cover for ${item.title}.`, error);
+        return null;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    }));
+
+    const covers = results.filter(Boolean);
+    if (!covers.length) {
+      showToast("目前無法連線取得動畫封面，請稍後重試或自行填入圖片網址。");
+      return;
+    }
+    anime = anime.map((item) => {
+      const cover = covers.find((result) => result.id === item.id);
+      return cover ? { ...item, image: cover.image } : item;
+    });
+    if (saveAnime()) renderDashboard();
   }
 
   function setPage(page) {
@@ -378,4 +428,5 @@
   });
 
   renderDashboard();
+  loadSeedCovers();
 })();
